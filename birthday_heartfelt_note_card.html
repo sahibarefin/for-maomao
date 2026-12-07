@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Note For You</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (Elegant Serif) & Plus Jakarta Sans (Clean Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F2',
+                        parchment: '#F3ECE1',
+                        blush: '#EEDAD1',
+                        terracotta: '#C87D65',
+                        terracottaDark: '#A8624B',
+                        charcoal: '#2C2724',
+                        mutedTaupe: '#7A6F68',
+                        goldAccent: '#C5A059'
+                    },
+                    animation: {
+                        'float-slow': 'float 7s ease-in-out infinite',
+                        'pulse-soft': 'pulseSoft 3s ease-in-out infinite',
+                        'fade-in-up': 'fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { opacity: '0.85', transform: 'scale(1)' },
+                            '50%': { opacity: '1', transform: 'scale(1.03)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(24px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom styles for envelope mechanics, ambient canvas, and paper textures */
+        body {
+            background-color: #FAF7F2;
+            color: #2C2724;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Subtle paper grain overlay */
+        .paper-texture {
+            background-image: radial-gradient(rgba(197, 160, 89, 0.08) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+
+        /* Soft radial ambient glow */
+        .ambient-glow {
+            background: radial-gradient(circle at 50% 35%, rgba(238, 218, 209, 0.65) 0%, rgba(250, 247, 242, 0) 70%);
+        }
+
+        /* Envelope 3D & Flap Styles */
+        .envelope-wrapper {
+            perspective: 1200px;
+        }
+
+        .envelope-card {
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
+        }
+
+        .envelope-wrapper:hover .envelope-card {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px -12px rgba(168, 98, 75, 0.18);
+        }
+
+        .envelope-flap {
+            transform-origin: top center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            clip-path: polygon(0 0, 50% 56%, 100% 0);
+        }
+
+        .envelope-open .envelope-flap {
+            transform: rotateX(180deg);
+        }
+
+        .wax-seal {
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+            box-shadow: 0 6px 16px rgba(168, 98, 75, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+        }
+
+        .envelope-open .wax-seal {
+            transform: scale(0.6) translateY(-10px);
+            opacity: 0;
+        }
+
+        /* Smooth Accordion / Unfold for Apology Letter */
+        .letter-unfold {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+            opacity: 0;
+        }
+
+        .letter-unfold.is-open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+
+        .letter-inner {
+            overflow: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #DFD3C3;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #C87D65;
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-blush selection:text-charcoal relative paper-texture">
+
+    <!-- Background Ambient Canvas for Gentle Floating Petals & Sparkles -->
+    <canvas id="ambientCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Soft Background Glow -->
+    <div class="fixed inset-0 ambient-glow pointer-events-none z-0"></div>
+
+    <!-- Top Floating Controls (Music Toggle & Customize Drawer Trigger) -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-4 py-4 sm:px-8 flex items-center justify-between pointer-events-none">
+        <!-- Gentle Ambient Piano Music Toggle -->
+        <button id="musicToggleBtn" onclick="toggleAmbientMusic()" aria-label="Toggle ambient music"
+            class="pointer-events-auto flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 backdrop-blur-md border border-stone-200/80 text-mutedTaupe hover:text-charcoal hover:bg-white shadow-sm transition-all duration-300 text-xs sm:text-sm">
+            <i id="musicIcon" data-lucide="volume-x" class="w-4 h-4 text-terracotta"></i>
+            <span id="musicLabel" class="font-medium">Soft Piano</span>
+        </button>
+
+        <!-- Discreet Personalize / Edit Button (Hidden when in Recipient/Share mode or Preview mode) -->
+        <div id="creatorControls" class="pointer-events-auto flex items-center gap-2">
+            <button id="exitPreviewBtn" onclick="togglePreviewAsHer(false)"
+                class="hidden items-center gap-1.5 px-3.5 py-2 rounded-full bg-charcoal text-cream hover:bg-stone-800 shadow-md transition-all duration-300 text-xs sm:text-sm font-medium">
+                <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                <span>Exit Preview</span>
+            </button>
+
+            <button id="openEditorBtn" onclick="openCustomizeDrawer()"
+                class="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/85 backdrop-blur-md border border-stone-200/80 text-charcoal hover:bg-white hover:border-terracotta/40 shadow-sm transition-all duration-300 text-xs sm:text-sm font-medium">
+                <i data-lucide="pen-line" class="w-3.5 h-3.5 text-terracotta"></i>
+                <span>Edit</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-20 sm:px-6">
+
+        <!-- ========================================================= -->
+        <!-- STAGE 1: LANDING / SEALED ENVELOPE VIEW                   -->
+        <!-- ========================================================= -->
+        <section id="envelopeStage" class="w-full max-w-md mx-auto flex flex-col items-center text-center transition-all duration-700">
+            <p class="text-xs uppercase tracking-[0.25em] text-mutedTaupe mb-6 font-medium">For Mao Mao</p>
+
+            <!-- Interactive Envelope -->
+            <div id="envelopeWrapper" onclick="openEnvelope()" role="button" tabindex="0" aria-label="Open envelope"
+                onkeydown="if(event.key==='Enter' || event.key===' ') openEnvelope()"
+                class="envelope-wrapper w-full max-w-[360px] aspect-[16/11] cursor-pointer group select-none animate-float-slow">
+                
+                <div class="envelope-card relative w-full h-full rounded-2xl bg-gradient-to-br from-[#F7EFE6] to-[#EADCCF] border border-[#DFCBB8] shadow-xl overflow-hidden flex items-center justify-center">
+                    
+                    <!-- Inner subtle border frame -->
+                    <div class="absolute inset-3 rounded-xl border border-dashed border-[#D2B9A3]/60 pointer-events-none"></div>
+
+                    <!-- Top Envelope Flap -->
+                    <div class="envelope-flap absolute top-0 left-0 right-0 h-full bg-gradient-to-b from-[#EFE3D4] to-[#E2CEB9] border-b border-[#D2B9A3] z-10 shadow-sm"></div>
+
+                    <!-- Bottom Pocket Shading -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/[0.03] to-transparent pointer-events-none"></div>
+
+                    <!-- Center Wax Seal -->
+                    <div class="wax-seal relative z-20 w-16 h-16 rounded-full bg-gradient-to-br from-terracotta to-terracottaDark flex items-center justify-center text-cream border-2 border-[#DFA08B]/50 group-hover:scale-105">
+                        <span id="envelopeSealInitial" class="font-serif italic text-2xl font-semibold tracking-wide">M</span>
+                    </div>
+
+                    <!-- Addressed To Label at Bottom -->
+                    <div class="absolute bottom-5 left-0 right-0 z-20 px-6 text-center">
+                        <p id="envelopeRecipientName" class="font-serif italic text-2xl sm:text-3xl text-charcoal font-semibold truncate">
+                            Mao Mao
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="openEnvelope()"
+                class="mt-8 inline-flex items-center gap-2 text-sm text-mutedTaupe hover:text-terracottaDark transition-colors duration-300 group">
+                <span>Tap to open</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
+            </button>
+        </section>
+
+
+        <!-- ========================================================= -->
+        <!-- STAGE 2: OPENED BIRTHDAY & APOLOGY LETTER                 -->
+        <!-- ========================================================= -->
+        <section id="cardStage" class="hidden w-full max-w-2xl mx-auto opacity-0">
+            
+            <!-- Main Letter Card -->
+            <article class="bg-white/95 backdrop-blur-md rounded-3xl border border-[#E8DDD0] shadow-[0_20px_60px_-15px_rgba(44,39,36,0.08)] p-7 sm:p-12 relative overflow-hidden">
+                
+                <!-- Heading -->
+                <div class="text-center mb-7">
+                    <h2 class="font-serif text-3xl sm:text-5xl font-semibold text-charcoal leading-tight">
+                        Happy Birthday <span id="cardRecipientName" class="italic text-terracottaDark">Mao Mao</span>
+                    </h2>
+                </div>
+
+                <!-- Clean Divider -->
+                <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-goldAccent/60 to-transparent mx-auto mb-8"></div>
+
+                <!-- Direct, Sincere Letter Body -->
+                <div id="cardLetterMessage" class="font-serif text-xl sm:text-2xl text-charcoal/95 leading-relaxed space-y-5 text-left max-w-xl mx-auto whitespace-pre-line">Ami jani ei nam e tomake dakar rights tumi nia niso but ami still tomake amar gf bhabi. Ami tomake time deinai special feel korai nai communicate korinai ami bujhtasi.
+
+Tarc e aisha ami onek kichui experience korsi but still tomake onek miss kortesi. Tomar kotha gula onek miss kori. Tomar presence miss kori.
+
+Ami jani ami onek kharap behaviour disi tomar shathe but ami promise kortasi ami change hoisi onek tai aro hobo tomar jonno tumi please back asho. Tumi gele gia ami shesh. I'm sorry.
+
+Ami tarc eo shobairei boltesi je tumi amar ex na gf. Tomake onek bhalobashi. Please maaf kore dao ekta chance dao amare ami thik hobo. Sorry. Tomake ar ami hudai dosh dibona. Jodi kori tokhon ar bolbona. Please please maaf koro..</div>
+
+                <!-- Sender Sign-off -->
+                <div id="senderSignOffContainer" class="mt-10 pt-5 border-t border-stone-200/70 max-w-xl mx-auto flex flex-col items-end text-right">
+                    <p id="cardSenderName" class="font-serif italic text-2xl text-charcoal font-semibold">
+                        — Yours ador paglu Sahib
+                    </p>
+                </div>
+
+            </article>
+
+            <!-- Subtle Close Envelope Link -->
+            <div class="mt-6 text-center">
+                <button onclick="resetToEnvelope()"
+                    class="inline-flex items-center gap-1.5 text-xs text-mutedTaupe hover:text-charcoal transition-colors py-2 px-3">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Close envelope</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- CUSTOMIZATION DRAWER / MODAL (FOR SENDER)                 -->
+    <!-- ========================================================= -->
+    <div id="customizeModal" class="fixed inset-0 z-50 hidden">
+        <!-- Backdrop -->
+        <div onclick="closeCustomizeDrawer()" class="fixed inset-0 bg-charcoal/40 backdrop-blur-sm transition-opacity"></div>
+
+        <!-- Slide-over Panel -->
+        <div class="fixed inset-y-0 right-0 w-full max-w-lg bg-cream shadow-2xl border-l border-stone-200 flex flex-col z-10 overflow-hidden">
+            
+            <!-- Drawer Header -->
+            <div class="px-6 py-5 bg-white border-b border-stone-200/80 flex items-center justify-between">
+                <div>
+                    <h3 class="font-serif text-2xl font-semibold text-charcoal">Edit Message</h3>
+                    <p class="text-xs text-mutedTaupe mt-0.5">Update your text and copy a clean link to send her.</p>
+                </div>
+                <button onclick="closeCustomizeDrawer()" aria-label="Close customization panel"
+                    class="p-2 rounded-full text-mutedTaupe hover:text-charcoal hover:bg-stone-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Drawer Scrollable Form -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                
+                <!-- Preview as Her Banner -->
+                <div class="p-4 rounded-2xl bg-parchment/80 border border-[#DFCBB8] flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-medium text-charcoal">Preview her view</p>
+                        <p class="text-xs text-mutedTaupe">Hides the Edit button so you can test what she sees.</p>
+                    </div>
+                    <button onclick="togglePreviewAsHer(true)"
+                        class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium text-charcoal hover:border-terracotta transition-colors shadow-sm">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-terracotta"></i>
+                        <span>Preview</span>
+                    </button>
+                </div>
+
+                <!-- Names Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="inputRecipientName" class="block text-xs font-semibold uppercase tracking-wider text-mutedTaupe mb-1.5">
+                            Her Name
+                        </label>
+                        <input type="text" id="inputRecipientName" placeholder="Mao Mao"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm text-charcoal focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 transition-all">
+                    </div>
+                    <div>
+                        <label for="inputSenderName" class="block text-xs font-semibold uppercase tracking-wider text-mutedTaupe mb-1.5">
+                            Sign-off (Optional)
+                        </label>
+                        <input type="text" id="inputSenderName" placeholder="e.g., — Yours ador paglu Sahib"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm text-charcoal focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 transition-all">
+                    </div>
+                </div>
+
+                <!-- Letter Message Input -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="inputLetterMessage" class="block text-xs font-semibold uppercase tracking-wider text-mutedTaupe">
+                            Your Message
+                        </label>
+                    </div>
+                    <textarea id="inputLetterMessage" rows="11"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm text-charcoal leading-relaxed focus:outline-none focus:border-terracotta focus:ring-2 focus:ring-terracotta/20 transition-all"
+                        placeholder="Write your message here..."></textarea>
+                </div>
+
+                <!-- Sharing & Export Section -->
+                <div class="pt-4 border-t border-stone-200 space-y-3">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-mutedTaupe">Share</h4>
+                    <p class="text-xs text-mutedTaupe leading-relaxed">
+                        The shareable link includes <code class="text-charcoal bg-stone-200/70 px-1 rounded">?view=1</code> so the Edit button is hidden when she opens it.
+                    </p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                        <button onclick="copyShareableLink()"
+                            class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-medium text-sm shadow-md transition-all">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            <span>Copy Shareable Link</span>
+                        </button>
+
+                        <button onclick="downloadStandaloneHTML()"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-stone-50 text-charcoal border border-stone-300 font-medium text-sm transition-all">
+                            <i data-lucide="download" class="w-4 h-4 text-mutedTaupe"></i>
+                            <span>Export HTML</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawer Footer -->
+            <div class="px-6 py-4 bg-white border-t border-stone-200/80 flex items-center justify-between">
+                <button onclick="resetDefaultContent()" class="text-xs text-mutedTaupe hover:text-terracottaDark underline">
+                    Reset text
+                </button>
+                <button onclick="saveAndCloseEditor()"
+                    class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-sm font-medium transition-colors">
+                    Save & Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification Box (Replaces alert()) -->
+    <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="bg-charcoal text-cream px-5 py-3 rounded-full shadow-xl flex items-center gap-2.5 text-sm font-medium border border-white/10">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toastMessage">Link copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- Hidden textarea for safe clipboard fallback -->
+    <textarea id="clipboardFallback" class="sr-only" aria-hidden="true"></textarea>
+
+    <script>
+        // =========================================================================
+        // 1. STATE & DEFAULT DATA
+        // =========================================================================
+        const DEFAULT_DATA = {
+            recipient: "Mao Mao",
+            sender: "— Yours ador paglu Sahib",
+            message: `Ami jani ei nam e tomake dakar rights tumi nia niso but ami still tomake amar gf bhabi. Ami tomake time deinai special feel korai nai communicate korinai ami bujhtasi.\n\nTarc e aisha ami onek kichui experience korsi but still tomake onek miss kortesi. Tomar kotha gula onek miss kori. Tomar presence miss kori.\n\nAmi jani ami onek kharap behaviour disi tomar shathe but ami promise kortasi ami change hoisi onek tai aro hobo tomar jonno tumi please back asho. Tumi gele gia ami shesh. I'm sorry.\n\nAmi tarc eo shobairei boltesi je tumi amar ex na gf. Tomake onek bhalobashi. Please maaf kore dao ekta chance dao amare ami thik hobo. Sorry. Tomake ar ami hudai dosh dibona. Jodi kori tokhon ar bolbona. Please please maaf koro..`
+        };
+
+        let cardState = { ...DEFAULT_DATA };
+        let isRecipientMode = false;
+        let isMusicPlaying = false;
+
+        // =========================================================================
+        // 2. INITIALIZATION & URL QUERY/HASH DECODING
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+            loadStateFromURL();
+            renderCardContent();
+            initAmbientCanvas();
+        });
+
+        // Encode state safely to UTF-8 Base64 for URL sharing
+        function encodeStateToHash(stateObj) {
+            try {
+                const payload = JSON.stringify({
+                    r: stateObj.recipient,
+                    s: stateObj.sender,
+                    m: stateObj.message
+                });
+                const bytes = new TextEncoder().encode(payload);
+                let binString = '';
+                bytes.forEach((byte) => {
+                    binString += String.fromCharCode(byte);
+                });
+                return btoa(binString);
+            } catch (e) {
+                console.error("Failed to encode state:", e);
+                return "";
+            }
+        }
+
+        // Decode state from URL (?view=1 and/or #note=...)
+        function loadStateFromURL() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const hash = window.location.hash;
+
+                if (params.get('view') === '1' || (hash && hash.startsWith('#note='))) {
+                    isRecipientMode = true;
+                    document.getElementById('creatorControls').classList.add('hidden');
+                }
+
+                if (hash && hash.startsWith('#note=')) {
+                    const encoded = hash.replace('#note=', '');
+                    const binString = atob(encoded);
+                    const bytes = new Uint8Array(binString.length);
+                    for (let i = 0; i < binString.length; i++) {
+                        bytes[i] = binString.charCodeAt(i);
+                    }
+                    const jsonStr = new TextDecoder().decode(bytes);
+                    const parsed = JSON.parse(jsonStr);
+
+                    cardState = {
+                        recipient: parsed.r || DEFAULT_DATA.recipient,
+                        sender: parsed.s !== undefined ? parsed.s : DEFAULT_DATA.sender,
+                        message: parsed.m || DEFAULT_DATA.message
+                    };
+                } else if (!isRecipientMode) {
+                    const savedDraft = localStorage.getItem('mao_mao_letter_draft');
+                    if (savedDraft) {
+                        cardState = { ...DEFAULT_DATA, ...JSON.parse(savedDraft) };
+                    }
+                }
+
+                document.title = `Happy Birthday ${cardState.recipient}`;
+            } catch (err) {
+                console.warn("Could not parse shared link data, using defaults.", err);
+            }
+        }
+
+        function renderCardContent() {
+            const recipientName = cardState.recipient || "Mao Mao";
+            document.getElementById('envelopeRecipientName').textContent = recipientName;
+            document.getElementById('envelopeSealInitial').textContent = recipientName.charAt(0).toUpperCase() || "M";
+            document.getElementById('cardRecipientName').textContent = recipientName;
+            document.getElementById('cardLetterMessage').textContent = cardState.message;
+
+            const signOffContainer = document.getElementById('senderSignOffContainer');
+            const senderEl = document.getElementById('cardSenderName');
+            if (cardState.sender && cardState.sender.trim().length > 0) {
+                senderEl.textContent = cardState.sender;
+                signOffContainer.classList.remove('hidden');
+            } else {
+                signOffContainer.classList.add('hidden');
+            }
+
+            // Sync form inputs
+            document.getElementById('inputRecipientName').value = cardState.recipient;
+            document.getElementById('inputSenderName').value = cardState.sender;
+            document.getElementById('inputLetterMessage').value = cardState.message;
+        }
+
+        // =========================================================================
+        // 3. INTERACTIVE USER JOURNEY (ENVELOPE -> LETTER)
+        // =========================================================================
+        function openEnvelope() {
+            const wrapper = document.getElementById('envelopeWrapper');
+            const envelopeStage = document.getElementById('envelopeStage');
+            const cardStage = document.getElementById('cardStage');
+
+            wrapper.classList.add('envelope-open');
+            triggerCelebrationBurst();
+
+            if (!isMusicPlaying) {
+                toggleAmbientMusic();
+            }
+
+            setTimeout(() => {
+                envelopeStage.style.opacity = '0';
+                envelopeStage.style.transform = 'translateY(-20px) scale(0.97)';
+
+                setTimeout(() => {
+                    envelopeStage.classList.add('hidden');
+                    cardStage.classList.remove('hidden');
+                    void cardStage.offsetWidth;
+                    cardStage.classList.add('animate-fade-in-up');
+                }, 400);
+            }, 550);
+        }
+
+        function resetToEnvelope() {
+            const wrapper = document.getElementById('envelopeWrapper');
+            const envelopeStage = document.getElementById('envelopeStage');
+            const cardStage = document.getElementById('cardStage');
+
+            cardStage.classList.remove('animate-fade-in-up');
+            cardStage.style.opacity = '0';
+
+            setTimeout(() => {
+                cardStage.classList.add('hidden');
+                wrapper.classList.remove('envelope-open');
+                envelopeStage.classList.remove('hidden');
+                envelopeStage.style.opacity = '1';
+                envelopeStage.style.transform = 'translateY(0) scale(1)';
+            }, 300);
+        }
+
+        // =========================================================================
+        // 4. CUSTOMIZATION DRAWER, PREVIEW MODE & SHARING
+        // =========================================================================
+        function openCustomizeDrawer() {
+            renderCardContent();
+            document.getElementById('customizeModal').classList.remove('hidden');
+        }
+
+        function closeCustomizeDrawer() {
+            document.getElementById('customizeModal').classList.add('hidden');
+        }
+
+        function saveAndCloseEditor() {
+            cardState = {
+                recipient: document.getElementById('inputRecipientName').value.trim() || "Mao Mao",
+                sender: document.getElementById('inputSenderName').value.trim(),
+                message: document.getElementById('inputLetterMessage').value.trim() || DEFAULT_DATA.message
+            };
+
+            try {
+                localStorage.setItem('mao_mao_letter_draft', JSON.stringify(cardState));
+            } catch (e) { /* ignore storage restrictions */ }
+
+            renderCardContent();
+            closeCustomizeDrawer();
+            showToast("Saved");
+        }
+
+        function resetDefaultContent() {
+            cardState = { ...DEFAULT_DATA };
+            localStorage.removeItem('mao_mao_letter_draft');
+            renderCardContent();
+            showToast("Reset to original message");
+        }
+
+        function togglePreviewAsHer(enablePreview) {
+            const openEditorBtn = document.getElementById('openEditorBtn');
+            const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+
+            if (enablePreview) {
+                saveAndCloseEditor();
+                openEditorBtn.classList.add('hidden');
+                exitPreviewBtn.classList.remove('hidden');
+                exitPreviewBtn.classList.add('inline-flex');
+                resetToEnvelope();
+                showToast("Previewing her view");
+            } else {
+                openEditorBtn.classList.remove('hidden');
+                exitPreviewBtn.classList.add('hidden');
+                exitPreviewBtn.classList.remove('inline-flex');
+            }
+        }
+
+        function getShareableURL() {
+            cardState = {
+                recipient: document.getElementById('inputRecipientName').value.trim() || "Mao Mao",
+                sender: document.getElementById('inputSenderName').value.trim(),
+                message: document.getElementById('inputLetterMessage').value.trim() || DEFAULT_DATA.message
+            };
+            renderCardContent();
+
+            const encoded = encodeStateToHash(cardState);
+            const url = new URL(window.location.href.split('#')[0]);
+            url.searchParams.set('view', '1');
+            url.hash = `note=${encoded}`;
+            return url.toString();
+        }
+
+        function copyShareableLink() {
+            const shareUrl = getShareableURL();
+            const fallbackEl = document.getElementById('clipboardFallback');
+            fallbackEl.value = shareUrl;
+            fallbackEl.select();
+            fallbackEl.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                showToast("Link copied");
+            } catch (err) {
+                showToast("Could not copy automatically — use Export HTML.");
+            }
+        }
+
+        // Generates a clean, self-contained HTML file with her customized text baked in
+        function downloadStandaloneHTML() {
+            getShareableURL();
+
+            const docClone = document.documentElement.cloneNode(true);
+            
+            docClone.querySelector('#envelopeRecipientName').textContent = cardState.recipient;
+            docClone.querySelector('#envelopeSealInitial').textContent = (cardState.recipient || "M").charAt(0).toUpperCase();
+            docClone.querySelector('#cardRecipientName').textContent = cardState.recipient;
+            docClone.querySelector('#cardLetterMessage').textContent = cardState.message;
+            docClone.querySelector('title').textContent = `Happy Birthday ${cardState.recipient}`;
+
+            const signOffContainer = docClone.querySelector('#senderSignOffContainer');
+            const senderEl = docClone.querySelector('#cardSenderName');
+            if (cardState.sender && cardState.sender.trim().length > 0) {
+                senderEl.textContent = cardState.sender;
+                signOffContainer.classList.remove('hidden');
+            } else {
+                signOffContainer.classList.add('hidden');
+            }
+
+            const creatorCtrl = docClone.querySelector('#creatorControls');
+            if (creatorCtrl) creatorCtrl.remove();
+            const modalEl = docClone.querySelector('#customizeModal');
+            if (modalEl) modalEl.remove();
+
+            const htmlContent = "<!DOCTYPE html>\n" + docClone.outerHTML;
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            const safeName = (cardState.recipient || "Mao_Mao").replace(/[^a-z0-9]/gi, '_');
+            a.href = url;
+            a.download = `For_${safeName}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("HTML file downloaded");
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = msg;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 5. GENTLE AMBIENT PIANO SYNTHESIZER (WEB AUDIO API - NO EXTERNAL URLS)
+        // =========================================================================
+        let audioCtx = null;
+        let melodyTimeout = null;
+        let barIndex = 0;
+
+        // Emotional, heartfelt apology piano progression (Am -> F -> C -> G)
+        // With warm bass notes, gentle arpeggiated chords, and a tender upper melody
+        const APOLOGY_SCORE = [
+            {
+                bass: 110.00, // A2
+                arp: [220.00, 261.63, 329.63, 493.88], // A3, C4, E4, B4
+                melody: [
+                    { freq: 659.25, delay: 0.0, dur: 1.5 },  // E5
+                    { freq: 587.33, delay: 1.3, dur: 1.2 },  // D5
+                    { freq: 523.25, delay: 2.4, dur: 1.8 }   // C5
+                ]
+            },
+            {
+                bass: 87.31,  // F2
+                arp: [174.61, 220.00, 261.63, 329.63], // F3, A3, C4, E4
+                melody: [
+                    { freq: 493.88, delay: 0.0, dur: 1.4 },  // B4
+                    { freq: 523.25, delay: 1.3, dur: 1.3 },  // C5
+                    { freq: 440.00, delay: 2.5, dur: 1.8 }   // A4
+                ]
+            },
+            {
+                bass: 130.81, // C3
+                arp: [196.00, 246.94, 329.63, 392.00], // G3, B3, E4, G4
+                melody: [
+                    { freq: 392.00, delay: 0.0, dur: 1.5 },  // G4
+                    { freq: 493.88, delay: 1.4, dur: 1.3 },  // B4
+                    { freq: 523.25, delay: 2.6, dur: 1.7 }   // C5
+                ]
+            },
+            {
+                bass: 98.00,  // G2
+                arp: [196.00, 246.94, 293.66, 392.00], // G3, B3, D4, G4
+                melody: [
+                    { freq: 587.33, delay: 0.0, dur: 1.5 },  // D5
+                    { freq: 523.25, delay: 1.3, dur: 1.3 },  // C5
+                    { freq: 493.88, delay: 2.5, dur: 1.9 }   // B4
+                ]
+            }
+        ];
+
+        function toggleAmbientMusic() {
+            const icon = document.getElementById('musicIcon');
+            const label = document.getElementById('musicLabel');
+
+            if (!isMusicPlaying) {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                isMusicPlaying = true;
+                icon.setAttribute('data-lucide', 'volume-2');
+                label.textContent = "Playing";
+                if (window.lucide) lucide.createIcons();
+
+                scheduleNextApologyBar();
+            } else {
+                isMusicPlaying = false;
+                clearTimeout(melodyTimeout);
+                icon.setAttribute('data-lucide', 'volume-x');
+                label.textContent = "Soft Piano";
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function scheduleNextApologyBar() {
+            if (!isMusicPlaying || !audioCtx) return;
+
+            const bar = APOLOGY_SCORE[barIndex % APOLOGY_SCORE.length];
+            const now = audioCtx.currentTime;
+
+            // 1. Deep warm piano bass note
+            triggerPianoNote(bar.bass, now, 3.8, 0.045, 'sine');
+
+            // 2. Soft broken-chord arpeggio
+            bar.arp.forEach((freq, idx) => {
+                triggerPianoNote(freq, now + 0.35 + idx * 0.55, 2.4, 0.024, 'triangle');
+            });
+
+            // 3. Expressive apology melody notes
+            bar.melody.forEach((note) => {
+                triggerPianoNote(note.freq, now + note.delay, note.dur, 0.036, 'sine');
+            });
+
+            barIndex++;
+            melodyTimeout = setTimeout(scheduleNextApologyBar, 4000);
+        }
+
+        function triggerPianoNote(freq, startTime, duration, peakGain, waveType) {
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const harmonic = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = waveType;
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            // Subtle overtone for warm acoustic felt-piano tone
+            harmonic.type = 'sine';
+            harmonic.frequency.setValueAtTime(freq * 2, startTime);
+
+            const harmonicGain = audioCtx.createGain();
+            harmonicGain.gain.setValueAtTime(peakGain * 0.18, startTime);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(950, startTime);
+            filter.frequency.exponentialRampToValueAtTime(320, startTime + duration);
+
+            // Felt-piano envelope: soft hammer attack, long singing decay
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.08);
+            gain.gain.exponentialRampToValueAtTime(peakGain * 0.45, startTime + duration * 0.45);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(filter);
+            harmonic.connect(harmonicGain);
+            harmonicGain.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(startTime);
+            harmonic.start(startTime);
+            osc.stop(startTime + duration + 0.1);
+            harmonic.stop(startTime + duration + 0.1);
+        }
+
+        // =========================================================================
+        // 6. SUBTLE FLOATING PETALS & SPARKLES CANVAS ANIMATION
+        // =========================================================================
+        let particles = [];
+        let canvas, ctx;
+
+        function initAmbientCanvas() {
+            canvas = document.getElementById('ambientCanvas');
+            ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Create initial subtle ambient motes
+            const count = Math.min(28, Math.floor(window.innerWidth / 40));
+            for (let i = 0; i < count; i++) {
+                particles.push(createParticle(false));
+            }
+
+            animateParticles();
+        }
+
+        function createParticle(isBurst) {
+            const colors = [
+                'rgba(200, 125, 101, 0.22)', // Soft Terracotta
+                'rgba(197, 160, 89, 0.25)',  // Warm Gold
+                'rgba(238, 218, 209, 0.45)', // Blush Petal
+                'rgba(218, 185, 163, 0.28)'  // Warm Sand
+            ];
+
+            if (isBurst) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.2 + Math.random() * 3.5;
+                return {
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1,
+                    size: 3 + Math.random() * 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 0.9,
+                    decay: 0.008 + Math.random() * 0.006,
+                    rotation: Math.random() * Math.PI,
+                    rotSpeed: (Math.random() - 0.5) * 0.04,
+                    isPetal: Math.random() > 0.4
+                };
+            }
+
+            return {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: -0.2 - Math.random() * 0.4, // Drift gently upward
+                size: 2.5 + Math.random() * 4.5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 0.3 + Math.random() * 0.5,
+                decay: 0,
+                rotation: Math.random() * Math.PI,
+                rotSpeed: (Math.random() - 0.5) * 0.015,
+                isPetal: Math.random() > 0.5
+            };
+        }
+
+        function triggerCelebrationBurst() {
+            for (let i = 0; i < 36; i++) {
+                particles.push(createParticle(true));
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotSpeed;
+
+                if (p.decay > 0) {
+                    p.alpha -= p.decay;
+                    p.vy += 0.03; // Gentle gravity on burst petals
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    // Wrap ambient particles smoothly
+                    if (p.y < -20) p.y = canvas.height + 20;
+                    if (p.x < -20) p.x = canvas.width + 20;
+                    if (p.x > canvas.width + 20) p.x = -20;
+                }
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+
+                if (p.isPetal) {
+                    // Draw soft oval petal shape
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.75, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Draw soft glowing circle sparkle
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            requestAnimationFrame(animateParticles);
+        }
+    </script>
+</body>
+</html>
